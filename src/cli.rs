@@ -18,6 +18,7 @@ Examples:
   qrgen vcard --name \"Ada Lovelace\" --phone +44123 --email ada@example.org -o ada.svg
   echo \"from stdin\" | qrgen text - -e H --size 12 -o out.png
   qrgen batch codes.csv --out-dir qr/ --format svg   one file per CSV row
+  qrgen decode photo.jpg                             read a QR code back from an image
 
 The output format follows the -o extension (.png, .svg, .txt); without -o the code is printed.";
 
@@ -137,6 +138,14 @@ pub enum Command {
         out_dir: PathBuf,
         #[command(flatten)]
         style: Style,
+    },
+    /// Read QR codes from PNG/JPEG images and print their content
+    Decode {
+        #[arg(required = true)]
+        images: Vec<PathBuf>,
+        /// JSON output: [{"file": ..., "codes": [...]}]
+        #[arg(long)]
+        json: bool,
     },
 }
 
@@ -279,12 +288,55 @@ pub fn run(cli: Cli) -> Result<i32> {
             };
             emit(&payload::vcard(&contact)?, &style)
         }
+        Command::Decode { images, json } => decode(&images, json),
         Command::Batch {
             csv,
             out_dir,
             style,
         } => batch_run(&csv, &out_dir, &style),
     }
+}
+
+fn decode(images: &[PathBuf], json: bool) -> Result<i32> {
+    #[derive(serde::Serialize)]
+    struct J {
+        file: String,
+        codes: Vec<String>,
+    }
+    let mut results = Vec::new();
+    let mut empty = 0;
+    for path in images {
+        let codes = crate::decode::decode_file(path)?;
+        if codes.is_empty() {
+            empty += 1;
+        }
+        results.push(J {
+            file: path.display().to_string(),
+            codes,
+        });
+    }
+    let mut out = io::stdout().lock();
+    if json {
+        writeln!(out, "{}", serde_json::to_string_pretty(&results)?)?;
+    } else {
+        for r in &results {
+            if results.len() > 1 {
+                writeln!(out, "{}", format!("{}:", r.file).bold())?;
+            }
+            if r.codes.is_empty() {
+                writeln!(
+                    io::stderr(),
+                    "{} no QR code found in {}",
+                    "warning:".yellow().bold(),
+                    r.file
+                )?;
+            }
+            for c in &r.codes {
+                writeln!(out, "{c}")?;
+            }
+        }
+    }
+    Ok(if empty == 0 { 0 } else { 1 })
 }
 
 fn batch_run(csv: &Path, out_dir: &Path, style: &Style) -> Result<i32> {

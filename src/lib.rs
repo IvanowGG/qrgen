@@ -2,5 +2,6 @@
 
 pub mod batch;
 pub mod cli;
+pub mod decode;
 pub mod payload;
 pub mod render;
