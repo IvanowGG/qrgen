@@ -206,3 +206,36 @@ fn errors() {
         .code(2)
         .stderr(predicate::str::contains("cannot encode"));
 }
+
+#[test]
+fn decode_command_reads_codes_back() {
+    let dir = tempfile::tempdir().unwrap();
+    let png = dir.path().join("wifi.png");
+    qrgen()
+        .args(["wifi", "--ssid", "Lab", "--password", "p4ss", "-o"])
+        .arg(&png)
+        .assert()
+        .success();
+    qrgen()
+        .arg("decode")
+        .arg(&png)
+        .assert()
+        .success()
+        .stdout("WIFI:T:WPA;S:Lab;P:p4ss;;\n");
+    let blank = dir.path().join("blank.png");
+    image::RgbaImage::from_pixel(40, 40, image::Rgba([255, 255, 255, 255]))
+        .save(&blank)
+        .unwrap();
+    let out = qrgen()
+        .args(["decode", "--json"])
+        .arg(&png)
+        .arg(&blank)
+        .assert()
+        .code(1)
+        .get_output()
+        .stdout
+        .clone();
+    let v: serde_json::Value = serde_json::from_slice(&out).unwrap();
+    assert_eq!(v[0]["codes"][0], "WIFI:T:WPA;S:Lab;P:p4ss;;");
+    assert!(v[1]["codes"].as_array().unwrap().is_empty());
+}
