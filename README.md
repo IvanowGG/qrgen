@@ -24,6 +24,7 @@
 - **Styling**: foreground/background colors (`#rgb`, `#rrggbb`, `#rrggbbaa`, `transparent`), module size, quiet zone
 - **Error correction** `L` / `M` / `Q` / `H`; prints the chosen QR version and size
 - **Batch mode**: one code per CSV row, mixed types, clear per-line errors
+- **Decode**: `qrgen decode photo.jpg` reads codes back from PNG/JPEG images
 - Every PNG produced in the test suite is **decoded again** with [rqrr](https://crates.io/crates/rqrr) to prove it scans
 
 ## Quick start
@@ -41,12 +42,12 @@ qrgen wifi --ssid "Home" --password "s3cret" -o wifi.png
 `x86_64-unknown-linux-musl`, `x86_64-apple-darwin`, `aarch64-apple-darwin`, `x86_64-pc-windows-msvc`):
 
 ```bash
-curl -LO https://github.com/IvanowGG/qrgen/releases/download/v1.0.0/qrgen-v1.0.0-x86_64-unknown-linux-musl.tar.gz
-tar xzf qrgen-v1.0.0-x86_64-unknown-linux-musl.tar.gz
-sudo mv qrgen-v1.0.0-x86_64-unknown-linux-musl/qrgen /usr/local/bin/
+curl -LO https://github.com/IvanowGG/qrgen/releases/download/v1.1.0/qrgen-v1.1.0-x86_64-unknown-linux-musl.tar.gz
+tar xzf qrgen-v1.1.0-x86_64-unknown-linux-musl.tar.gz
+sudo mv qrgen-v1.1.0-x86_64-unknown-linux-musl/qrgen /usr/local/bin/
 ```
 
-On Windows, unzip `qrgen-v1.0.0-x86_64-pc-windows-msvc.zip` and add the folder to `PATH`.
+On Windows, unzip `qrgen-v1.1.0-x86_64-pc-windows-msvc.zip` and add the folder to `PATH`.
 
 **With cargo** (Rust 1.88+): `cargo install --git https://github.com/IvanowGG/qrgen`
 
@@ -64,6 +65,8 @@ qrgen vcard --name "Ada Lovelace" --phone +44123 --email ada@example.org -o ada.
 echo "from a pipe" | qrgen text - -o piped.png
 qrgen text "light theme" --light-terminal                   # for terminals with a white background
 qrgen batch codes.csv --out-dir qr/ --format svg            # one file per row
+qrgen decode wifi.png screenshot.jpg                        # print what codes in images contain
+qrgen decode --json *.png
 ```
 
 ### Batch CSV
